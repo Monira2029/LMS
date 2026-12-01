@@ -2,6 +2,7 @@
 from fastapi import FastAPI, Depends, HTTPException
 from pydantic import BaseModel, EmailStr
 from sqlalchemy.orm import Session
+from backend.models import Course, User, Enrollment
 
 from backend.database import Base, engine, get_db
 from backend.models import Course, User
@@ -175,3 +176,83 @@ def get_courses(db: Session = Depends(get_db)):
         }
         for course in courses
     ]
+
+@app.post("/api/courses/{course_id}/enroll")
+def enroll_course(
+    course_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    if current_user.role != "student":
+        raise HTTPException(
+            status_code=403,
+            detail="Only students can enroll"
+        )
+
+    course = db.query(Course).filter(
+        Course.id == course_id
+    ).first()
+
+    if not course:
+        raise HTTPException(
+            status_code=404,
+            detail="Course not found"
+        )
+
+    existing = db.query(Enrollment).filter(
+        Enrollment.student_id == current_user.id,
+        Enrollment.course_id == course_id
+    ).first()
+
+    if existing:
+        raise HTTPException(
+            status_code=400,
+            detail="Already enrolled in this course"
+        )
+
+    enrollment = Enrollment(
+        student_id=current_user.id,
+        course_id=course_id
+    )
+
+    db.add(enrollment)
+    db.commit()
+
+    return {
+        "message": "Successfully enrolled!",
+        "course_id": course_id
+    }
+
+
+@app.get("/api/my-courses")
+def my_courses(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    if current_user.role != "student":
+        raise HTTPException(
+            status_code=403,
+            detail="Only students can access this endpoint"
+        )
+
+    enrollments = db.query(Enrollment).filter(
+        Enrollment.student_id == current_user.id
+    ).all()
+
+    result = []
+
+    for enrollment in enrollments:
+        course = db.query(Course).filter(
+            Course.id == enrollment.course_id
+        ).first()
+
+        if course:
+            result.append({
+                "id": course.id,
+                "title": course.title,
+                "description": course.description,
+                "instructor": course.instructor,
+                "enrolled_at": enrollment.enrolled_at.isoformat()
+            })
+
+    return result
