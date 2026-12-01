@@ -1,9 +1,8 @@
 
 import streamlit as st
+import requests
 
-# --------------------------------
-# 1. Page Configuration
-# --------------------------------
+API_URL = "http://127.0.0.1:8000"
 
 st.set_page_config(
     page_title="LearnMate AI",
@@ -11,12 +10,8 @@ st.set_page_config(
     layout="wide"
 )
 
-# --------------------------------
-# 2. Sidebar Navigation
-# --------------------------------
-
 st.sidebar.title("🎓 LearnMate AI")
-st.sidebar.caption("Learning Management System")
+st.sidebar.caption("AI-Powered Learning Management System")
 
 role = st.sidebar.selectbox(
     "Select User Role",
@@ -34,18 +29,37 @@ else:
         ["Dashboard", "Manage Courses", "Student Analytics"]
     )
 
-# --------------------------------
-# 3. Student Dashboard
-# --------------------------------
+
+# -------------------------
+# API helper
+# -------------------------
+
+def fetch_courses():
+    try:
+        response = requests.get(
+            f"{API_URL}/api/courses",
+            timeout=5
+        )
+        response.raise_for_status()
+        return response.json()
+
+    except requests.RequestException:
+        st.error(
+            "Cannot connect to backend. "
+            "Please make sure FastAPI is running."
+        )
+        return None
+
+
+# -------------------------
+# Student Dashboard
+# -------------------------
 
 if role == "Student":
 
     if page == "Dashboard":
-
         st.title("🎓 Student Dashboard")
         st.write("Welcome to LearnMate AI!")
-
-        st.divider()
 
         col1, col2, col3 = st.columns(3)
 
@@ -53,60 +67,46 @@ if role == "Student":
         col2.metric("Completed Lessons", "12")
         col3.metric("Learning Progress", "65%")
 
-        st.subheader("My Learning Progress")
-
+        st.subheader("Learning Progress")
         st.progress(0.65)
 
-        st.info(
-            "Keep learning! Continue your courses "
-            "to improve your progress."
-        )
-
-        st.subheader("Recent Activities")
-
-        st.write("✅ Python Basics - Completed")
-        st.write("📖 Machine Learning - In Progress")
-        st.write("📝 Database Systems - Quiz Pending")
+        st.info("Keep learning and improve your skills!")
 
     elif page == "My Courses":
-
         st.title("📚 My Courses")
 
-        courses = [
-            "Python Programming",
-            "Machine Learning",
-            "Database Systems"
-        ]
+        courses = fetch_courses()
 
-        for course in courses:
-            st.subheader(course)
-            st.write("Course materials and lessons will appear here.")
-            st.divider()
+        if courses is not None:
+            if courses:
+                for course in courses:
+                    with st.container(border=True):
+                        st.subheader(course["title"])
+                        st.write(course["description"])
+                        st.caption(
+                            f"Instructor: {course['instructor']}"
+                        )
+            else:
+                st.info("No courses available yet.")
 
     elif page == "My Progress":
-
         st.title("📊 My Learning Progress")
 
         st.metric("Overall Progress", "65%")
         st.progress(0.65)
 
-        st.write("Python Programming: 90%")
-        st.write("Machine Learning: 55%")
-        st.write("Database Systems: 50%")
+        st.write("Your learning progress will be connected "
+                 "to actual student activity in a later step.")
 
 
-# --------------------------------
-# 4. Instructor Dashboard
-# --------------------------------
+# -------------------------
+# Instructor Dashboard
+# -------------------------
 
 elif role == "Instructor":
 
     if page == "Dashboard":
-
         st.title("👨‍🏫 Instructor Dashboard")
-        st.write("Welcome to the instructor panel!")
-
-        st.divider()
 
         col1, col2, col3 = st.columns(3)
 
@@ -114,47 +114,69 @@ elif role == "Instructor":
         col2.metric("Active Courses", "5")
         col3.metric("Students to Review", "8")
 
-        st.subheader("Course Overview")
-
-        st.write("Python Programming")
-        st.progress(0.80)
-
-        st.write("Machine Learning")
-        st.progress(0.60)
-
-        st.write("Database Systems")
-        st.progress(0.45)
+        st.info("Instructor analytics will be connected "
+                "to real database records in later steps.")
 
     elif page == "Manage Courses":
-
         st.title("📚 Manage Courses")
 
-        course_name = st.text_input("Enter Course Name")
+        st.subheader("Add New Course")
 
-        if st.button("Add Course"):
+        with st.form("course_form"):
+            title = st.text_input("Course Title")
+            description = st.text_area("Course Description")
+            instructor = st.text_input("Instructor Name")
 
-            if course_name.strip():
-                st.success(
-                    f"{course_name} added to the demo interface."
-                )
+            submitted = st.form_submit_button("Add Course")
+
+            if submitted:
+                if title.strip() and instructor.strip():
+                    try:
+                        response = requests.post(
+                            f"{API_URL}/api/courses",
+                            params={
+                                "title": title,
+                                "description": description,
+                                "instructor": instructor
+                            },
+                            timeout=5
+                        )
+
+                        response.raise_for_status()
+
+                        st.success("Course added successfully!")
+
+                    except requests.RequestException as error:
+                        st.error(f"Could not add course: {error}")
+
+                else:
+                    st.warning(
+                        "Course title and instructor are required."
+                    )
+
+        st.divider()
+        st.subheader("Available Courses")
+
+        courses = fetch_courses()
+
+        if courses is not None:
+            if courses:
+                for course in courses:
+                    with st.container(border=True):
+                        st.write(f"**{course['title']}**")
+                        st.write(course["description"])
+                        st.caption(course["instructor"])
             else:
-                st.warning("Please enter a course name.")
+                st.info("No courses added yet.")
 
     elif page == "Student Analytics":
-
         st.title("📊 Student Analytics")
 
         st.info(
-            "This section will later display student activity "
-            "and Machine Learning-based early-warning results."
+            "Machine Learning-based student risk analysis "
+            "will be added in a future step."
         )
 
-        st.metric("Students Requiring Review", "8")
-
-
-# --------------------------------
-# 5. Footer
-# --------------------------------
 
 st.sidebar.divider()
 st.sidebar.caption("LearnMate AI | Capstone Project")
