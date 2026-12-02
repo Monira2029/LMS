@@ -54,3 +54,49 @@ class Enrollment(Base):
         DateTime,
         default=datetime.utcnow
     )
+
+from sqlalchemy import Boolean
+
+
+class Lesson(Base):
+    __tablename__ = "lessons"
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    course_id = Column(
+        Integer,
+        ForeignKey("courses.id"),
+        nullable=False
+    )
+
+    title = Column(String(200), nullable=False)
+    content = Column(Text, nullable=False)
+
+
+class LessonProgress(Base):
+    __tablename__ = "lesson_progress"
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    student_id = Column(
+        Integer,
+        ForeignKey("users.id"),
+        nullable=False
+    )
+
+    lesson_id = Column(
+        Integer,
+        ForeignKey("lessons.id"),
+        nullable=False
+    )
+
+    completed = Column(Boolean, default=False)
+
+    __table_args__ = (
+        UniqueConstraint(
+            "student_id",
+            "lesson_id",
+            name="unique_student_lesson"
+        ),
+    )
+from sqlalchemy import UniqueConstraint        
