@@ -1,0 +1,20 @@
+
+{
+  "checkpoint_week": 2,
+  "features": {
+    "code_module": "AAA",
+    "code_presentation": "2013J",
+    "gender": "M",
+    "highest_education": "A Level or Equivalent",
+    "age_band": "0-35",
+    "num_of_prev_attempts": 0,
+    "studied_credits": 60,
+    "total_clicks": 100,
+    "active_days": 10,
+    "first_activity_day": 0,
+    "last_activity_day": 13,
+    "mean_clicks_per_active_day": 10.0,
+    "activity_span_days": 13,
+    "checkpoint_week": 2
+  }
+}

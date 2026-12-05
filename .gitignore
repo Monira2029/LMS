@@ -1,0 +1,29 @@
+
+# Python environment
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Secrets
+.env
+.env.*
+
+# Database
+*.db
+
+# IDE
+.vscode/
+
+# Raw and processed datasets
+data/raw/
+data/processed/
+
+# Trained model files
+ml/models/
+*.joblib
+*.pkl
+
+# Temporary files
+*.log
+.ipynb_checkpoints/
