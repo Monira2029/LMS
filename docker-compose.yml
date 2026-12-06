@@ -1,0 +1,29 @@
+services:
+  backend:
+    build: .
+    container_name: learnmate-backend
+    command: uvicorn backend.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: sqlite:////app/data/learnmate.db
+    volumes:
+      - learnmate_data:/app/data
+    restart: unless-stopped
+
+  frontend:
+    build: .
+    container_name: learnmate-frontend
+    command: streamlit run frontend/app.py --server.address 0.0.0.0 --server.port 8501
+    ports:
+      - "8501:8501"
+    environment:
+      API_URL: http://backend:8000
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  learnmate_data:

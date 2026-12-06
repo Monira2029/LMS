@@ -1,9 +1,16 @@
+import os
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 
 # SQLite database
-DATABASE_URL = "sqlite:///./learnmate.db"
+#DATABASE_URL = "sqlite:///./learnmate.db"
+
+
+DATABASE_URL = os.getenv(
+    "DATABASE_URL",
+    "sqlite:///./learnmate.db"
+)
 
 engine = create_engine(
     DATABASE_URL,
