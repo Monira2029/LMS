@@ -79,6 +79,47 @@ LearnMate-AI/
 
 ## Installation and Setup
 
+
+## Docker Setup
+
+Make sure Docker Desktop is installed and running.
+
+### Build and start the application
+
+```bash
+docker compose up --build -d
+```
+
+### Access the application
+
+- Frontend: http://localhost:8501
+- Backend: http://localhost:8000
+- API Documentation: http://localhost:8000/docs
+
+### Check running containers
+
+```bash
+docker compose ps
+```
+
+### View backend logs
+
+```bash
+docker compose logs -f backend
+```
+
+### Stop the application
+
+```bash
+docker compose down
+```
+
+The SQLite database is stored in a Docker named volume to preserve data across container restarts.
+
+**Note:** Configure the required environment variables in `.env` before starting the application.
+
+
+
 ### 1. Clone the repository
 
 ```bash
