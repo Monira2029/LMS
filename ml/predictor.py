@@ -13,16 +13,42 @@ MODEL_PATH = (
     / "learnmate_final_models.joblib"
 )
 
-# Load trained model artifact
-artifact = joblib.load(MODEL_PATH)
+# Model availability
+MODEL_AVAILABLE = MODEL_PATH.exists()
 
-MODELS = artifact["models"]
-CHECKPOINT_CONFIGS = artifact["checkpoint_configs"]
-FEATURE_COLUMNS = artifact["feature_columns"]
-TARGET = artifact["target"]
+MODELS = {}
+CHECKPOINT_CONFIGS = {}
+FEATURE_COLUMNS = []
+TARGET = None
+
+# Load model only if artifact exists
+if MODEL_AVAILABLE:
+    try:
+        artifact = joblib.load(MODEL_PATH)
+
+        MODELS = artifact["models"]
+        CHECKPOINT_CONFIGS = artifact["checkpoint_configs"]
+        FEATURE_COLUMNS = artifact["feature_columns"]
+        TARGET = artifact["target"]
+
+        print("ML model loaded successfully.")
+
+    except Exception as error:
+        MODEL_AVAILABLE = False
+        print(f"ML model could not be loaded: {error}")
+
+else:
+    print("ML model unavailable. Prediction feature is disabled.")
 
 
 def predict_student_risk(features: dict, checkpoint_week: int):
+
+    # Check model availability
+    if not MODEL_AVAILABLE:
+        raise RuntimeError(
+            "Student risk prediction is temporarily unavailable. "
+            "The trained ML model has not been deployed."
+        )
 
     # Validate checkpoint
     if checkpoint_week not in CHECKPOINT_CONFIGS:
@@ -49,7 +75,7 @@ def predict_student_risk(features: dict, checkpoint_week: int):
             f"Missing features: {missing_features}"
         )
 
-    # Prepare input in training column order
+    # Prepare input
     input_df = pd.DataFrame(
         [[features[column] for column in FEATURE_COLUMNS]],
         columns=FEATURE_COLUMNS
@@ -60,7 +86,7 @@ def predict_student_risk(features: dict, checkpoint_week: int):
         model.predict_proba(input_df)[0][1]
     )
 
-    # Apply selected threshold
+    # Apply threshold
     prediction = int(probability >= threshold)
 
     risk_category = (
